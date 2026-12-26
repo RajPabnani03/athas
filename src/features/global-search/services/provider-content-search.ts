@@ -45,6 +45,7 @@ export async function searchProviderFilesContent({
   files,
   query,
   rootFolderPath,
+  workspaceRootPaths = [],
   options,
   maxResults,
   fileOffset,
@@ -56,6 +57,7 @@ export async function searchProviderFilesContent({
   files: FileEntry[];
   query: string;
   rootFolderPath: string;
+  workspaceRootPaths?: readonly string[];
   options: ContentSearchOptions;
   maxResults: number;
   fileOffset: number;
@@ -80,7 +82,12 @@ export async function searchProviderFilesContent({
     };
   }
 
-  const matchesPathFilters = createPathFilterPredicate(rootFolderPath, includeQuery, excludeQuery);
+  const matchesPathFilters = createPathFilterPredicate(
+    rootFolderPath,
+    includeQuery,
+    excludeQuery,
+    workspaceRootPaths,
+  );
   const searchableFiles = files.filter((file) => matchesPathFilters(file.path));
   const results: FileSearchResult[] = [];
   let searchedFiles = 0;

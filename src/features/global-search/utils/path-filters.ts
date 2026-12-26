@@ -1,4 +1,4 @@
-import { getRelativePath } from "@/utils/path-helpers";
+import { getRelativePath, pathStartsWithRoot } from "@/utils/path-helpers";
 
 function globToRegExp(glob: string): RegExp | null {
   const trimmed = glob.trim();
@@ -65,10 +65,24 @@ function pathMatchesAny(path: string, filters: PathFilter[]): boolean {
   return false;
 }
 
+function resolveRelativePath(path: string, roots: readonly (string | null | undefined)[]): string {
+  let matchingRoot: string | null = null;
+
+  for (const root of roots) {
+    if (!root || !pathStartsWithRoot(path, root)) continue;
+    if (!matchingRoot || root.length > matchingRoot.length) {
+      matchingRoot = root;
+    }
+  }
+
+  return matchingRoot ? getRelativePath(path, matchingRoot) : path;
+}
+
 export function createPathFilterPredicate(
   rootFolderPath: string | null | undefined,
   includeQuery: string,
   excludeQuery: string,
+  additionalRootFolderPaths: readonly (string | null | undefined)[] = [],
 ): (path: string) => boolean {
   const includeFilters = compilePathFilters(includeQuery);
   const excludeFilters = compilePathFilters(excludeQuery);
@@ -77,8 +91,10 @@ export function createPathFilterPredicate(
     return () => true;
   }
 
+  const roots = [rootFolderPath, ...additionalRootFolderPaths];
+
   return (path: string) => {
-    const relativePath = getRelativePath(path, rootFolderPath);
+    const relativePath = resolveRelativePath(path, roots);
 
     if (includeFilters.length > 0 && !pathMatchesAny(relativePath, includeFilters)) {
       return false;
@@ -97,6 +113,12 @@ export function matchesPathFilters(
   rootFolderPath: string | null | undefined,
   includeQuery: string,
   excludeQuery: string,
+  additionalRootFolderPaths: readonly (string | null | undefined)[] = [],
 ): boolean {
-  return createPathFilterPredicate(rootFolderPath, includeQuery, excludeQuery)(path);
+  return createPathFilterPredicate(
+    rootFolderPath,
+    includeQuery,
+    excludeQuery,
+    additionalRootFolderPaths,
+  )(path);
 }

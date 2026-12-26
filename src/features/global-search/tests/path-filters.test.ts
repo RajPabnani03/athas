@@ -39,6 +39,18 @@ describe("global search path filters", () => {
     );
   });
 
+  it("resolves paths against secondary workspace roots", () => {
+    const matches = createPathFilterPredicate("/project-a", "src/**/*.ts", "**/fixtures/**", [
+      "/project-a",
+      "/project-b",
+    ]);
+
+    expect(matches("/project-a/src/nested/file.ts")).toBe(true);
+    expect(matches("/project-b/src/nested/file.ts")).toBe(true);
+    expect(matches("/project-b/fixtures/nested/file.ts")).toBe(false);
+    expect(matches("/project-b/nested/file.md")).toBe(false);
+  });
+
   it("anchors glob patterns so extensions do not match prefixes", () => {
     expect(matchesPathFilters("/project/src/types.generated.ts", "/project", "", "*.ts")).toBe(
       false,
