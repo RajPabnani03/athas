@@ -28,4 +28,37 @@ describe("global search path filters", () => {
     expect(matches("/project/Cargo.toml")).toBe(true);
     expect(matches("/project/target/generated.rs")).toBe(false);
   });
+
+  it("matches zero directory segments for a double-star glob", () => {
+    expect(matchesPathFilters("/project/src/index.ts", "/project", "src/**/*.ts", "")).toBe(true);
+    expect(
+      matchesPathFilters("/project/src/features/index.ts", "/project", "src/**/*.ts", ""),
+    ).toBe(true);
+    expect(matchesPathFilters("/project/tests/index.ts", "/project", "src/**/*.ts", "")).toBe(
+      false,
+    );
+  });
+
+  it("resolves paths against secondary workspace roots", () => {
+    const matches = createPathFilterPredicate("/project-a", "src/**/*.ts", "**/fixtures/**", [
+      "/project-a",
+      "/project-b",
+    ]);
+
+    expect(matches("/project-a/src/nested/file.ts")).toBe(true);
+    expect(matches("/project-b/src/nested/file.ts")).toBe(true);
+    expect(matches("/project-b/fixtures/nested/file.ts")).toBe(false);
+    expect(matches("/project-b/nested/file.md")).toBe(false);
+  });
+
+  it("anchors glob patterns so extensions do not match prefixes", () => {
+    expect(matchesPathFilters("/project/src/types.generated.ts", "/project", "", "*.ts")).toBe(
+      false,
+    );
+    expect(matchesPathFilters("/project/src/types.generated.tsx", "/project", "", "*.ts")).toBe(
+      true,
+    );
+    expect(matchesPathFilters("/project/src/main.rs", "/project", "**/*.rs", "")).toBe(true);
+    expect(matchesPathFilters("/project/src/main.rss", "/project", "**/*.rs", "")).toBe(false);
+  });
 });

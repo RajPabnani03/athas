@@ -200,6 +200,7 @@ export const useContentSearch = () => {
           files,
           query: debouncedQuery,
           rootFolderPath: searchRootPath,
+          workspaceRootPaths: nativeRootPaths,
           options: searchOptions,
           maxResults: CONTENT_SEARCH_PAGE_SIZE,
           fileOffset,
@@ -240,6 +241,7 @@ export const useContentSearch = () => {
         rootFolderPath,
         debouncedIncludeQuery,
         debouncedExcludeQuery,
+        nativeRootPaths,
       );
       const shouldSkipEmptyPages = hasPathFilters(debouncedIncludeQuery, debouncedExcludeQuery);
       let response: SearchFilesResponse | null = null;
@@ -272,7 +274,13 @@ export const useContentSearch = () => {
 
       return null;
     },
-    [debouncedExcludeQuery, debouncedIncludeQuery, requestSearchPage, rootFolderPath],
+    [
+      debouncedExcludeQuery,
+      debouncedIncludeQuery,
+      requestSearchPage,
+      rootFolderPath,
+      nativeRootPaths,
+    ],
   );
 
   const performSearch = useCallback(async () => {

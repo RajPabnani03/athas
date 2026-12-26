@@ -17,6 +17,14 @@ describe("matchesSearchQuery", () => {
     expect(matchesSearchQuery("github", [undefined, null])).toBe(false);
   });
 
+  it("matches non-Latin queries instead of treating them as empty", () => {
+    expect(matchesSearchQuery("привет", ["hello"])).toBe(false);
+    expect(matchesSearchQuery("привет", ["привет.ts"])).toBe(true);
+    expect(matchesSearchQuery("测试", ["测试文件"])).toBe(true);
+    expect(matchesSearchQuery("テスト", ["src/テスト.ts"])).toBe(true);
+    expect(scoreSearchQuery("тест", [{ value: "тестовый файл" }])).toBeGreaterThan(0);
+  });
+
   it("scores weighted matches across separators", () => {
     expect(
       scoreSearchQuery("prepush", [
