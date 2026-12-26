@@ -109,60 +109,74 @@ function tokenize(expr: string): Token[] {
   return tokens;
 }
 
+interface EvaluationResult {
+  value: string | boolean;
+  consumed: number;
+}
+
 function evaluateTokens(tokens: Token[], context: Partial<KeymapContext>): boolean {
   if (tokens.length === 0) return true;
 
-  return evaluateOr(tokens, context).value;
+  return Boolean(evaluateOr(tokens, context).value);
 }
 
-function evaluateOr(
-  tokens: Token[],
-  context: Partial<KeymapContext>,
-): { value: boolean; consumed: number } {
+function evaluateOr(tokens: Token[], context: Partial<KeymapContext>): EvaluationResult {
   const result = evaluateAnd(tokens, context);
   let consumed = result.consumed;
+  let value = Boolean(result.value);
 
   while (consumed < tokens.length) {
     const token = tokens[consumed];
     if (token.type === "operator" && token.value === "||") {
       consumed++;
       const right = evaluateAnd(tokens.slice(consumed), context);
-      result.value = result.value || right.value;
+      value = value || Boolean(right.value);
       consumed += right.consumed;
     } else {
       break;
     }
   }
 
-  return { value: result.value, consumed };
+  return { value, consumed };
 }
 
-function evaluateAnd(
-  tokens: Token[],
-  context: Partial<KeymapContext>,
-): { value: boolean; consumed: number } {
-  const result = evaluateUnary(tokens, context);
+function evaluateAnd(tokens: Token[], context: Partial<KeymapContext>): EvaluationResult {
+  const result = evaluateComparison(tokens, context);
   let consumed = result.consumed;
+  let value = Boolean(result.value);
 
   while (consumed < tokens.length) {
     const token = tokens[consumed];
     if (token.type === "operator" && token.value === "&&") {
       consumed++;
-      const right = evaluateUnary(tokens.slice(consumed), context);
-      result.value = result.value && right.value;
+      const right = evaluateComparison(tokens.slice(consumed), context);
+      value = value && Boolean(right.value);
       consumed += right.consumed;
     } else {
       break;
     }
   }
 
-  return { value: result.value, consumed };
+  return { value, consumed };
 }
 
-function evaluateUnary(
-  tokens: Token[],
-  context: Partial<KeymapContext>,
-): { value: boolean; consumed: number } {
+function evaluateComparison(tokens: Token[], context: Partial<KeymapContext>): EvaluationResult {
+  const left = evaluateUnary(tokens, context);
+  const operator = tokens[left.consumed];
+
+  if (operator?.type === "operator" && (operator.value === "==" || operator.value === "!=")) {
+    const right = evaluateUnary(tokens.slice(left.consumed + 1), context);
+    const isEqual = left.value === right.value;
+    return {
+      value: operator.value === "==" ? isEqual : !isEqual,
+      consumed: left.consumed + 1 + right.consumed,
+    };
+  }
+
+  return left;
+}
+
+function evaluateUnary(tokens: Token[], context: Partial<KeymapContext>): EvaluationResult {
   if (tokens.length === 0) return { value: true, consumed: 0 };
 
   const token = tokens[0];
@@ -175,10 +189,7 @@ function evaluateUnary(
   return evaluatePrimary(tokens, context);
 }
 
-function evaluatePrimary(
-  tokens: Token[],
-  context: Partial<KeymapContext>,
-): { value: boolean; consumed: number } {
+function evaluatePrimary(tokens: Token[], context: Partial<KeymapContext>): EvaluationResult {
   if (tokens.length === 0) return { value: true, consumed: 0 };
 
   const token = tokens[0];
@@ -193,7 +204,7 @@ function evaluatePrimary(
   }
 
   if (token.type === "literal") {
-    return { value: Boolean(token.value), consumed: 1 };
+    return { value: token.value, consumed: 1 };
   }
 
   if (token.type === "identifier") {
