@@ -7,13 +7,18 @@ function globToRegExp(glob: string): RegExp | null {
   let source = "";
   for (let index = 0; index < trimmed.length; index++) {
     const char = trimmed[index];
-    const next = trimmed[index + 1];
 
-    if (char === "*" && next === "*") {
-      source += ".*";
-      index++;
-    } else if (char === "*") {
-      source += "[^/]*";
+    if (char === "*") {
+      const isDoubleStar = trimmed[index + 1] === "*";
+      if (isDoubleStar && trimmed[index + 2] === "/") {
+        source += "(?:.*/)?";
+        index += 2;
+      } else if (isDoubleStar) {
+        source += ".*";
+        index += 1;
+      } else {
+        source += "[^/]*";
+      }
     } else if (char === "?") {
       source += "[^/]";
     } else {
@@ -21,8 +26,10 @@ function globToRegExp(glob: string): RegExp | null {
     }
   }
 
+  const prefix = trimmed.includes("/") ? "" : "(?:.*/)?";
+
   try {
-    return new RegExp(source, "i");
+    return new RegExp(`^${prefix}${source}$`, "i");
   } catch {
     return null;
   }
@@ -42,7 +49,7 @@ interface PathFilter {
 
 function compilePathFilters(query: string): PathFilter[] {
   return splitGlobQuery(query).map((glob) => ({
-    matcher: globToRegExp(glob),
+    matcher: /[*?]/.test(glob) ? globToRegExp(glob) : null,
     fallback: glob.toLowerCase(),
   }));
 }

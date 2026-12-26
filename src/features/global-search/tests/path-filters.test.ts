@@ -28,4 +28,25 @@ describe("global search path filters", () => {
     expect(matches("/project/Cargo.toml")).toBe(true);
     expect(matches("/project/target/generated.rs")).toBe(false);
   });
+
+  it("matches zero directory segments for a double-star glob", () => {
+    expect(matchesPathFilters("/project/src/index.ts", "/project", "src/**/*.ts", "")).toBe(true);
+    expect(
+      matchesPathFilters("/project/src/features/index.ts", "/project", "src/**/*.ts", ""),
+    ).toBe(true);
+    expect(matchesPathFilters("/project/tests/index.ts", "/project", "src/**/*.ts", "")).toBe(
+      false,
+    );
+  });
+
+  it("anchors glob patterns so extensions do not match prefixes", () => {
+    expect(matchesPathFilters("/project/src/types.generated.ts", "/project", "", "*.ts")).toBe(
+      false,
+    );
+    expect(matchesPathFilters("/project/src/types.generated.tsx", "/project", "", "*.ts")).toBe(
+      true,
+    );
+    expect(matchesPathFilters("/project/src/main.rs", "/project", "**/*.rs", "")).toBe(true);
+    expect(matchesPathFilters("/project/src/main.rss", "/project", "**/*.rs", "")).toBe(false);
+  });
 });
